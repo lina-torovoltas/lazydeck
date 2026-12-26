@@ -28,10 +28,13 @@ use rand::RngExt;
 /// use rand::SeedableRng;
 /// use lazydeck::LazyDeck;
 /// 
-/// let rng = StdRng::seed_from_u64(999);
-/// let mut ld = LazyDeck::new(rng, 100);
+/// let rng_a = StdRng::seed_from_u64(999);
+/// let mut ld_a = LazyDeck::new(rng_a, 100);
 /// 
-/// assert!(ld.next() == Some(57))
+/// let rng_b = StdRng::seed_from_u64(999);
+/// let mut ld_b = LazyDeck::new(rng_b, 100);
+/// 
+/// assert!(ld_a.next() == ld_b.next())
 /// ```
 /// 
 /// The following example will output 100 random unique unsigned integers between zero and one trillion:
@@ -63,7 +66,7 @@ impl<T: RngExt> LazyDeck<T> {
         LazyDeck { 
             rng, 
             swaps : HashMap::new(),
-            i : n,
+            i : n + 1,
         }
     }
 }
@@ -76,12 +79,11 @@ impl<T: RngExt> Iterator for LazyDeck<T> {
 
         if self.i == 0 { return None; }
 
-        let j = self.rng.random_range(0..self.i);        
+        let j = self.rng.random_range(0..self.i);
+        self.i -= 1;       
         
         let a_i = self.swaps.get(&self.i).unwrap_or(&self.i);
         let a_j = self.swaps.insert(j, *a_i).unwrap_or(j);
-
-        self.i -= 1;
 
         Some(a_j)
     }
@@ -105,7 +107,7 @@ mod tests {
             items.push(i);
         }
 
-        assert!(items.len() == 100);
+        assert!(items.len() == 101);
 
         let mut seen = HashSet::new();
         assert!(items.iter().any(|item| !seen.insert(item)) == false)
@@ -113,10 +115,13 @@ mod tests {
 
     #[test]
     pub fn seeded_test() {
-        let rng = StdRng::seed_from_u64(999);
-        let mut deck = LazyDeck::new(rng, 100);
-
-        assert!(deck.next() == Some(57))
+        let rng_a = StdRng::seed_from_u64(999);
+        let mut deck_a = LazyDeck::new(rng_a, 100);
+    
+        let rng_b = StdRng::seed_from_u64(999);
+        let mut deck_b = LazyDeck::new(rng_b, 100);
+    
+        assert_eq!(deck_a.next(), deck_b.next());
     }
 
     #[test]
@@ -137,7 +142,7 @@ mod tests {
         let rng = rand::rng();
         let mut deck = LazyDeck::new(rng, 100);
 
-        for _ in 0..100 {
+        for _ in 0..101 {
             assert!(deck.next().is_some());
         }
 
@@ -149,6 +154,7 @@ mod tests {
         let rng = rand::rng();
         let mut deck = LazyDeck::new(rng, 0);
 
+        assert_eq!(deck.next(), Some(0));
         assert!(deck.next().is_none())
     }
 
@@ -161,5 +167,20 @@ mod tests {
             print!("{} ", deck.next().unwrap());
         }
         println!();
+    }
+
+    #[test]
+    pub fn full_range_test() {
+        let rng = rand::rng();
+        let deck = LazyDeck::new(rng, 10);
+        let mut items = Vec::with_capacity(11);
+
+        for i in deck {
+            items.push(i);
+        }
+
+        items.sort();
+
+        assert_eq!(items, vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     }
 }
