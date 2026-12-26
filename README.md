@@ -25,10 +25,13 @@ use rand::rngs::StdRng;
 use rand::SeedableRng;
 use lazydeck::LazyDeck;
 
-let rng = StdRng::seed_from_u64(999);
-let mut ld = LazyDeck::new(rng, 100);
+let rng_a = StdRng::seed_from_u64(999);
+let mut ld_a = LazyDeck::new(rng_a, 100);
 
-assert!(ld.next() == Some(57))
+let rng_b = StdRng::seed_from_u64(999);
+let mut ld_b = LazyDeck::new(rng_b, 100);
+
+assert!(ld_a.next() == ld_b.next())
 ```
 
 The following example will output 100 random unique unsigned integers between zero and one trillion:
